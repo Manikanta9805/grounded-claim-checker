@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grounded-claim-checker"
+version = "0.1.0"
+description = "Evidence-backed claim-level groundedness evaluation"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+semantic = ["sentence-transformers>=3.0,<6"]
+nli = ["sentence-transformers>=3.0,<6", "torch>=2.2"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["grounded*"]

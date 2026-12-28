@@ -1,0 +1,8 @@
+{"id":"supported-exact","reference":"Customers may return unused items within 30 days of delivery.","answer":"Customers may return unused items within 30 days of delivery.","expected":["supported"]}
+{"id":"unsupported-topic","reference":"Customers may return unused items within 30 days of delivery.","answer":"The company offers free overnight shipping.","expected":["unsupported"]}
+{"id":"missing-approval-condition","reference":"Refunds are issued within 7 business days after approval.","answer":"Refunds are issued within 7 business days.","expected":["partially_supported"]}
+{"id":"negation-conflict","reference":"Opened electronics are not eligible for return.","answer":"Opened electronics are eligible for return.","expected":["contradicted"]}
+{"id":"purchase-vs-delivery-anchor","reference":"Customers can return eligible products within 30 days of delivery.","answer":"Customers can return products within 30 days of purchase.","expected":["contradicted"]}
+{"id":"omitted-eligibility-condition","reference":"Customers can return eligible products within 30 days of delivery.","answer":"Customers can return products within 30 days of delivery.","expected":["partially_supported"]}
+{"id":"semantic-paraphrase","reference":"Customers can return eligible products within 30 days of delivery.","answer":"Customers may return eligible products for up to 30 days after delivery.","expected":["inconclusive"],"expected_nli":["supported"]}
+{"id":"unmentioned-pickup","reference":"Customers can return eligible products within 30 days of delivery.","answer":"Customers receive free pickup.","expected":["inconclusive"],"expected_nli":["unsupported"]}
