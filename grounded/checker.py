@@ -68,9 +68,8 @@ class GroundednessChecker:
     def _check_claim(self, reference: str, claim: str, index: int) -> ClaimFinding:
         evidence = self.retriever.retrieve(reference, claim, self.top_k)
         if not evidence:
-            verdict = Verdict.UNSUPPORTED if self.retriever.encoder else Verdict.INCONCLUSIVE
-            return ClaimFinding(f"c{index}", claim, verdict, 0.8, (),
-                                "No evidence passage was retrieved. Without semantic retrieval, absence of a lexical match is not treated as proof of non-support.",
+            return ClaimFinding(f"c{index}", claim, Verdict.UNSUPPORTED, 0.8, (),
+                                "No evidence passage was retrieved to support this claim.",
                                 {"retrieval": "no_match", "semantic": "not_run"})
 
         candidate = evidence[0]

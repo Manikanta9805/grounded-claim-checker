@@ -31,7 +31,8 @@ class ConflictingNli:
 
 class GroundednessTests(unittest.TestCase):
     def setUp(self):
-        self.checker = GroundednessChecker()
+        # Keep unit tests independent of optional models and machine-local caches.
+        self.checker = GroundednessChecker(embedding_model=None)
 
     def test_supported_unsupported_and_partial_with_evidence(self):
         report = self.checker.check(
