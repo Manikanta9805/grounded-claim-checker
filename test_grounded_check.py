@@ -1,8 +1,12 @@
 import unittest
 from unittest.mock import patch
-from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from io import StringIO
+from contextlib import redirect_stdout
 import json
 
+import evaluate
 from grounded import GroundednessChecker, Verdict
 from grounded.nli import NliScores
 from grounded.extraction import OpenAICompatibleClaimExtractor
@@ -90,6 +94,61 @@ class GroundednessTests(unittest.TestCase):
             self.assertEqual(extractor.extract(answer), [
                 "Customers may return eligible products", "Refunds are issued after approval"
             ])
+
+    def test_evaluate_default_cases_path_is_script_relative(self):
+        expected = Path(evaluate.__file__).resolve().parent / "eval_cases.jsonl"
+        self.assertEqual(evaluate.DEFAULT_CASES_PATH, expected)
+        self.assertTrue(evaluate.DEFAULT_CASES_PATH.is_file())
+
+    def test_evaluate_empty_cases_guard(self):
+        with TemporaryDirectory() as tmpdir:
+            empty_path = Path(tmpdir) / "empty.jsonl"
+            empty_path.write_text("\n  \n", encoding="utf-8")
+            output = StringIO()
+            with redirect_stdout(output):
+                code = evaluate.main(["--bm25-only", "--cases", str(empty_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("no evaluation cases found", output.getvalue())
+
+    def test_evaluate_compute_metrics_precision_recall_and_confusion(self):
+        pairs = [
+            ("supported", "supported"),
+            ("supported", "contradicted"),
+            ("contradicted", "contradicted"),
+            ("unsupported", "unsupported"),
+        ]
+        metrics = evaluate.compute_metrics(pairs)
+        self.assertEqual(metrics["total_claims"], 4)
+        self.assertEqual(metrics["exact_claims"], 3)
+        self.assertEqual(metrics["per_verdict"]["supported"]["precision"], 1.0)
+        self.assertEqual(metrics["per_verdict"]["supported"]["recall"], 0.5)
+        self.assertEqual(metrics["per_verdict"]["contradicted"]["precision"], 0.5)
+        self.assertEqual(metrics["per_verdict"]["contradicted"]["recall"], 1.0)
+        self.assertIsNone(metrics["per_verdict"]["inconclusive"]["precision"])
+        self.assertIsNone(metrics["per_verdict"]["inconclusive"]["recall"])
+        self.assertEqual(metrics["confusion"]["supported"]["contradicted"], 1)
+        rendered = evaluate.format_metrics(metrics)
+        self.assertIn("Per-verdict precision/recall:", rendered)
+        self.assertIn("Confusion matrix", rendered)
+
+    def test_evaluate_reports_claim_count_mismatch(self):
+        with TemporaryDirectory() as tmpdir:
+            cases_path = Path(tmpdir) / "mismatch.jsonl"
+            cases_path.write_text(
+                json.dumps({
+                    "id": "mismatch",
+                    "reference": "Returns take 30 days.",
+                    "answer": "Returns take 30 days.",
+                    "expected": ["supported", "unsupported"],
+                }) + "\n",
+                encoding="utf-8",
+            )
+            output = StringIO()
+            with redirect_stdout(output):
+                code = evaluate.main(["--bm25-only", "--cases", str(cases_path)])
+        self.assertEqual(code, 1)
+        self.assertIn("Claim count mismatches", output.getvalue())
+        self.assertIn("no aligned claims", output.getvalue())
 
 
 if __name__ == "__main__":

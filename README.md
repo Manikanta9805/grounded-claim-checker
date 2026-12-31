@@ -18,7 +18,7 @@ The evaluator keeps claim extraction, retrieval, explicit checks, and semantic e
 
 ## Quick start
 
-Python 3.11 or newer is required. The base version has no required third-party packages.
+Python 3.11 or newer is required. The base version has no required third-party packages, **no API key is required by default**, and **there is no LLM judge by default**. Default evaluation runs locally with sentence/adversative claim extraction, BM25 retrieval (or optional cached local embeddings), explicit rule checks, and optional local NLI.
 
 ```powershell
 python grounded_check.py --reference "Refunds are issued within 7 business days after approval." --answer "Refunds are issued within 7 business days."
@@ -56,7 +56,7 @@ python grounded_check.py --backend nli --model models/nli-deberta-v3-base --refe
 
 The checkpoint is trained for NLI and returns contradiction, entailment, and neutral scores. The configured confidence thresholds are engineering defaults, not calibrated probabilities. They should be tuned against labeled examples from the target domain.
 
-For compound answers, an optional structured claim extractor can use any OpenAI Chat Completions compatible endpoint:
+The default claim extractor (`--claim-extractor sentence`) is local and requires no API key. Only if you explicitly opt into `--claim-extractor llm` for compound answers is an API key required, using any OpenAI Chat Completions compatible endpoint:
 
 ```powershell
 $env:GROUNDED_API_KEY = "your-key"
@@ -75,7 +75,13 @@ python -m unittest -v
 python evaluate.py
 ```
 
-`eval_cases.jsonl` is a small regression set. It is deliberately only a smoke-test set; it is not enough to establish real-world quality. For deployment, expand it with representative cases and human-reviewed labels, including paraphrases, negation, numbers, conditions, compound sentences, long references, and adversarial wording. Track supported-claim precision and recall, contradiction detection, calibration, and disagreement with human reviewers by domain. Run the same set on every model or rule change and inspect regressions before release.
+`eval_cases.jsonl` (resolved relative to `evaluate.py`, or overridden with `--cases`) is a 28-case regression set covering single- and multi-claim answers, numbers, dates, time anchors, negation, omitted qualifiers, adversative clauses, paraphrase, and empty answers. Pass `--bm25-only` to force lexical retrieval or `--model <path>` to evaluate with a local NLI checkpoint. `evaluate.py` prints exact case match plus claim-level accuracy, per-verdict precision/recall, and a confusion matrix.
+
+It is still only a compact smoke-test set; it is not enough to establish real-world quality. For deployment, expand it with representative cases and human-reviewed labels, including paraphrases, negation, numbers, conditions, compound sentences, long references, and adversarial wording. Track supported-claim precision and recall, contradiction detection, calibration, and disagreement with human reviewers by domain. Run the same set on every model or rule change and inspect regressions before release.
+
+## Scope: faithfulness-only vs RAGAS
+
+This tool computes **claim-level faithfulness only**: fully `supported` claims divided by all extracted claims (`partially_supported`, `contradicted`, `unsupported`, and `inconclusive` all count as `0` in the numerator). It does **not** implement the rest of the RAGAS metric suite (such as answer relevancy, context precision, or context recall) and does **not** use an LLM judge by default.
 
 ## Verdict policy and known limits
 

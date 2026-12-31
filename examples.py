@@ -14,7 +14,8 @@ EXAMPLES = [
      "Refunds are issued within 7 business days."),
     ("contradicted", "Opened electronics are not eligible for return.",
      "Opened electronics are eligible for return."),
-    ("inconclusive paraphrase without NLI", "Customers may return unused items within 30 days of delivery.",
+    ("loose paraphrase omitting conditions (hybrid rules: inconclusive, BM25-only: unsupported)",
+     "Customers may return unused items within 30 days of delivery.",
      "Buyers get a month to send back products."),
 ]
 
